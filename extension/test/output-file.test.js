@@ -10,11 +10,11 @@ import { SESSION_PHRASE } from "../src/domain/constants.js";
 const profile = { version: 1, site: "x.test", name: "X", composer: { selector: "textarea" }, send: { enter: true }, assistant: { turn: "a" }, user: { turn: "u" } };
 const long = "x".repeat(30000);
 
-function setup({ asFile = true, attach } = {}) {
+function setup({ asFile = true, attach, templates } = {}) {
   const attached = [];
   const provider = { attachFile: attach || (async (file, method) => { attached.push({ file, method }); return { method, handled: true }; }) };
   const budget = { asFile: () => asFile, limit: () => 20000 };
-  const output = createOutputFile({ provider, budget, sleep: async () => {}, makeFile: (text) => ({ text }) });
+  const output = createOutputFile({ provider, budget, sleep: async () => {}, makeFile: (text) => ({ text }), templates });
   return { attached, output };
 }
 
@@ -25,6 +25,25 @@ describe("output as file: the message", () => {
     assert.equal(attached.length, 1);
     assert.equal(attached[0].method, "input");
     assert.equal(attached[0].file.text, long);
+  });
+
+  test("the note reads like a person, and does not talk about the extension", async () => {
+    const note = fileNote(30000);
+    assert.match(note, /too long to type out/);
+    assert.match(note, /read the attached file/);
+    assert.doesNotMatch(note, /snapgent/i);
+  });
+
+  test("the wording of the note is the user's", async () => {
+    const { output } = setup({ templates: () => ({ output: "It did not fit, so it is in the file {{file}} ({{chars}} characters)." }) });
+    assert.equal(await output.prepare(long), "It did not fit, so it is in the file snapgent-message.txt (30,000 characters).");
+  });
+
+  test("a note the user made too long is cut to fit, so the site still takes it", async () => {
+    const { output } = setup({ templates: () => ({ output: "x".repeat(30000) }) });
+    const note = await output.prepare(long);
+    assert.ok(note.length <= 20000);
+    assert.match(note, /characters omitted/);
   });
 
   test("a message that fits, or the option being off, leaves the text alone", async () => {

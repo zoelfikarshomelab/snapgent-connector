@@ -13,7 +13,7 @@ import { JSON_SPEC } from "../tools/call-format.js";
 export const CALL_FORMAT_PLACEHOLDER = "{{call_format}}";
 
 /** The templates there are, in the order the preferences panel shows them. */
-export const TEMPLATE_NAMES = ["start", "reminder", "result", "error", "resend", "files", "format"];
+export const TEMPLATE_NAMES = ["start", "reminder", "result", "error", "resend", "files", "output", "format"];
 
 /** What each template may use. Anything else is left empty. */
 export const PLACEHOLDERS = {
@@ -23,10 +23,11 @@ export const PLACEHOLDERS = {
   error: ["command", "name", "error", "example"],
   resend: ["brief", "project", "target"],
   files: ["text", "files", "left_out", "cut", "max"],
+  output: ["file", "chars"],
   format: [],
 };
 
-const ASK = 'If that is all clear, just reply "understood" and wait. Do not run anything yet: I will tell you what I want to do.';
+export const ASK = 'If that is all clear, just reply "understood" and wait. Do not run anything yet: I will tell you what I want to do.';
 
 export const DEFAULT_TEMPLATES = {
   start: `Hi. {{project}} is your current workspace.
@@ -108,6 +109,9 @@ These did not fit in this message, so they are not attached. Ask me for them if 
 
 Only the first {{max}} files of the folders came along. How many were left out:
 {{cut}}`,
+
+  // The message that goes out as a file, because it was too long to type: it points at the file instead of carrying the text.
+  output: `This message was too long to type out, so I attached it as a file. Please read the attached file and treat what is in it as my message.`,
 
   // The shape of a command: what the model is taught, and what every other message about a command repeats. Empty means the
   // JSON envelope (the shape the extension has always read).
@@ -196,48 +200,4 @@ export const placeholderList = (name) => (PLACEHOLDERS[name] || []).map((key) =>
 /**
  * Example values for a template, so the preferences panel can show what the message looks like without running anything.
  */
-export function sampleValues(name) {
-  return {
-    start: {
-      project: "snapgent-connector",
-      where: "It is at /home/me/snapgent-connector, and it is a git repository.",
-      target: "VS Code",
-      commands: "read_files(paths) - Read files as bulk text\ntree(path) - Show a filtered tree of the workspace",
-      tree: "snapgent-connector\n├── extension\n└── server",
-      instructions: "use pnpm, never npm",
-      instructions_file: "AGENTS.md",
-      calls: "at most 5 commands",
-      ask: ASK,
-      call_format: JSON_SPEC,
-    },
-    reminder: {
-      target: "VS Code",
-      commands: "read_files(paths) - Read files as bulk text\ntree(path) - Show a filtered tree of the workspace",
-      calls: "at most 5 commands",
-      call_format: JSON_SPEC,
-    },
-    result: {
-      command: "tree .",
-      name: "tree",
-      output: "snapgent-connector\n├── extension\n│   └── src\n└── server",
-    },
-    error: {
-      command: "tree .",
-      name: "tree",
-      error: "the folder /nope does not exist.",
-      example: '{"command":"tree","params":{"path":"."}}',
-    },
-    resend: {
-      brief: "the instructions again, in full",
-      project: "snapgent-connector",
-      target: "VS Code",
-    },
-    files: {
-      text: "have a look at these",
-      files: "===== src/a.js =====\n1: export const a = 1;\n===== src/b.js =====\n1: export const b = 2;",
-      left_out: "src/c.js, src/d.js",
-      cut: "3 files",
-      max: "200",
-    },
-  }[name] || {};
-}
+export { sampleValues } from "./samples.js";

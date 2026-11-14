@@ -101,7 +101,7 @@ bar = createBar({
   onToggleMode: () => { if (!agentMode.toggle()) bar.toast("Send a message first · this chat has no id yet"); },
 });
 
-const chat = createChat({ document, provider, state, visibility, catalogue: tools.catalogue, diag, cover: bar.cover, banner: notify, progress: (text) => bar.coverLabel(text), budget });
+const chat = createChat({ document, provider, state, visibility, catalogue: tools.catalogue, diag, cover: bar.cover, banner: notify, progress: (text) => bar.coverLabel(text), budget, templates: () => preferences.templates() });
 const { turnKey, executed, progress } = createTurns({ provider });
 const resend = createPromptResend({ provider, state, storage, rider: () => buildResendRider(preferences.templates().resend, tools.brief()), limit: budget.limit, chat, diag });
 const parts = new PartQueue();

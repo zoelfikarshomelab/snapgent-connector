@@ -23,8 +23,8 @@ const INJECTED_LIMIT = 40;
  * @param {{ document: Document, provider: object, state: object, visibility: object, catalogue: object, diag: Function,
  *           cover: (on: boolean) => void, banner: Function }} deps
  */
-export function createChat({ document, provider, state, visibility, catalogue, diag, cover, banner, progress = () => {}, budget = null }) {
-  const outputFile = createOutputFile({ provider, budget, diag });
+export function createChat({ document, provider, state, visibility, catalogue, diag, cover, banner, progress = () => {}, budget = null, templates = () => ({}) }) {
+  const outputFile = createOutputFile({ provider, budget, diag, templates });
   // Optional provider abilities are handed over only when the provider has them.
   const optional = (name) => (typeof provider[name] === "function" ? (...args) => provider[name](...args) : undefined);
 
