@@ -12,7 +12,7 @@ export const FILE_NAME = "snapgent-message.txt";
 const UPLOAD_WAIT_MS = 1500;
 
 export const fileNote = (chars) =>
-  `[This message was too long to type, so it is attached as ${FILE_NAME} (${chars.toLocaleString("en-US")} characters). Read the attached file and treat its contents as this message.]`;
+  `This message was too long to type out, so I put it in a file called ${FILE_NAME} (${chars.toLocaleString("en-US")} characters). Please read the attached file and treat what is in it as my message.`;
 
 /** @param {{ provider: object, budget?: object|null, diag?: Function, sleep?: (ms: number) => Promise<void>, makeFile?: (text: string) => File }} deps */
 export function createOutputFile({ provider, budget = null, diag = () => {}, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), makeFile = (text) => new File([text], FILE_NAME, { type: "text/plain" }) }) {

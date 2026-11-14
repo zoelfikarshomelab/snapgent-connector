@@ -8,6 +8,7 @@
 import { findTags, foldersOf, isFolder, isTextFile, tagText } from "../domain/prompt/file-tags.js";
 import { MAX_RESULT_PARTS } from "../domain/prompt/budget.js";
 import { partMessages } from "../domain/prompt/parts.js";
+import { attachedFilesMessage, filesCut, filesLeftOut } from "../domain/prompt/attached-files.js";
 import { feedbackIsError } from "../domain/tools/result-summary.js";
 import { bareToolName } from "../domain/tools/names.js";
 
@@ -109,9 +110,9 @@ export function createAttachments({ provider, state, tools, chat, bar, budget, p
         return;
       }
       const notes = [];
-      if (read.unread.length) notes.push(`Not attached, no room left: ${read.unread.join(", ")}`);
-      if (left) notes.push(`Only the first ${MAX_FILES} files of the folders were attached (${left} more).`);
-      const message = `${text.trimEnd()}\n\nAttached files (their current contents, with line numbers; no need to read them again):\n${read.body}${notes.length ? `\n\n${notes.join("\n")}` : ""}`;
+      if (read.unread.length) notes.push(filesLeftOut(read.unread));
+      if (left) notes.push(filesCut(left, MAX_FILES));
+      const message = attachedFilesMessage({ text, body: read.body, notes });
       // With "Output as file" the message goes whole: the chat turns it into a file when it is over the size (page/output-file.js).
       const messages = budget.asFile && budget.asFile() ? [message] : partMessages(message, budget.limit(), MAX_RESULT_PARTS);
       if (messages.length > 1) parts.hold(messages);

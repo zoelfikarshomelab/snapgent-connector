@@ -44,7 +44,7 @@ describe("what goes into the chat as a file and what is typed", () => {
     const { chat, typed, attached } = setup();
     await chat.turns.submit(`Attached files:\n${SESSION_PHRASE}\n${long}`);
     assert.equal(attached.length, 1);
-    assert.match(typed[0], /^\[This message was too long to type/);
+    assert.match(typed[0], /^This message was too long to type/);
     assert.ok(typed[0].length < 1000, "only the short note was typed");
   });
 
