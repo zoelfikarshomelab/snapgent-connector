@@ -13,7 +13,7 @@ import { JSON_SPEC } from "../tools/call-format.js";
 export const CALL_FORMAT_PLACEHOLDER = "{{call_format}}";
 
 /** The templates there are, in the order the preferences panel shows them. */
-export const TEMPLATE_NAMES = ["start", "reminder", "result", "error", "resend", "format"];
+export const TEMPLATE_NAMES = ["start", "reminder", "result", "error", "resend", "files", "format"];
 
 /** What each template may use. Anything else is left empty. */
 export const PLACEHOLDERS = {
@@ -22,6 +22,7 @@ export const PLACEHOLDERS = {
   result: ["command", "name", "output"],
   error: ["command", "name", "error", "example"],
   resend: ["brief", "project", "target"],
+  files: ["text", "files", "left_out", "cut", "max"],
   format: [],
 };
 
@@ -94,6 +95,19 @@ Here is how that command should be written, so that it runs:
   resend: `A note from me, not a new task: there is nothing to answer here. In a long chat this can get lost, so here is how we are working together once more. The commands do run on my machine, and what they return is what you have been getting from me. Just carry on with the task; do not acknowledge this note.
 
 {{brief}}`,
+
+  // The files the user tagged, under the words they wrote. The placeholders hold the parts: what the user typed, the files
+  // themselves, the files that did not fit and how many of a folder were left out.
+  files: `{{text}}
+
+Here are the files I tagged, exactly as they are right now (with their line numbers), so you can use them straight away and do not need to read them again:
+{{files}}
+
+These did not fit in this message, so they are not attached. Ask me for them if you need them:
+{{left_out}}
+
+Only the first {{max}} files of the folders came along. How many were left out:
+{{cut}}`,
 
   // The shape of a command: what the model is taught, and what every other message about a command repeats. Empty means the
   // JSON envelope (the shape the extension has always read).
@@ -217,6 +231,13 @@ export function sampleValues(name) {
       brief: "the instructions again, in full",
       project: "snapgent-connector",
       target: "VS Code",
+    },
+    files: {
+      text: "have a look at these",
+      files: "===== src/a.js =====\n1: export const a = 1;\n===== src/b.js =====\n1: export const b = 2;",
+      left_out: "src/c.js, src/d.js",
+      cut: "3 files",
+      max: "200",
     },
   }[name] || {};
 }

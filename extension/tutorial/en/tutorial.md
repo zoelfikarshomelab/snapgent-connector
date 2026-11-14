@@ -88,6 +88,8 @@ Delay per command: a pause after every command that runs, before the next one st
 
 Command format: how the AI writes a command. It is a template of its own, and the start message, the reminder and the example of a command that failed all repeat it. Two shapes are ready to put in it: the JSON one the extension has always read, and the command block (a fenced block of `key: value` lines, where a file's content goes in as it is, without any escaping). The extension reads both, whatever the AI is taught.
 
+The wording of the messages the AI reads is yours to write: the start message, the reminder, the answer of a command that worked, the report of one that failed, the note in a long chat, and the message that carries the files you attach. Each one has a button right under it that writes an example into the text box, so you can see what the AI will read before you save it. A message is built from your text and a few placeholders; the panel lists the ones each template may use, and a part whose value is empty is left out of the message.
+
 Output as file: when active, if the prompt produced by MCP exceeds Message size it is sent as an attached .txt file. (providers that can receive files include Deepseek, ChatGPT - it hits the file upload limit too quickly, Claude, Meta AI, z.ai, Kimi, and Grok)
 
 Only for this site: when active the settings are saved for that provider site; when not active they are saved for all sites.

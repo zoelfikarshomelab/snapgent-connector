@@ -8,7 +8,8 @@
 import { findTags, foldersOf, isFolder, isTextFile, tagText } from "../domain/prompt/file-tags.js";
 import { MAX_RESULT_PARTS } from "../domain/prompt/budget.js";
 import { partMessages } from "../domain/prompt/parts.js";
-import { attachedFilesMessage, filesCut, filesLeftOut } from "../domain/prompt/attached-files.js";
+import { attachedFilesMessage } from "../domain/prompt/attached-files.js";
+import { DEFAULT_TEMPLATES } from "../domain/prompt/templates.js";
 import { feedbackIsError } from "../domain/tools/result-summary.js";
 import { bareToolName } from "../domain/tools/names.js";
 
@@ -24,6 +25,12 @@ const MESSAGE_OVERHEAD = 400;        // the line that introduces the files, and 
 export function createAttachments({ provider, state, tools, chat, bar, budget, parts, preferences, startTurn, diag }) {
   let files = null; // { paths: string[] (folders and files), known: Set<string>, files: string[], folders: Set<string>, at: number }
   const tagged = new Set();
+
+  /** The wording of the message that carries the files: the user's own (see domain/prompt/templates.js). */
+  const filesTemplate = () => {
+    const saved = preferences && typeof preferences.templates === "function" ? preferences.templates() : null;
+    return (saved && saved.files) || DEFAULT_TEMPLATES.files;
+  };
 
   /** Every file and folder of the workspace (relative paths, a folder with its closing slash), cached briefly. */
   async function listFiles() {
@@ -109,10 +116,14 @@ export function createAttachments({ provider, state, tools, chat, bar, budget, p
         bar.banner("warn", "Could not attach the files", read.error);
         return;
       }
-      const notes = [];
-      if (read.unread.length) notes.push(filesLeftOut(read.unread));
-      if (left) notes.push(filesCut(left, MAX_FILES));
-      const message = attachedFilesMessage({ text, body: read.body, notes });
+      const message = attachedFilesMessage({
+        template: filesTemplate(),
+        text,
+        files: read.body,
+        leftOut: read.unread,
+        cut: left,
+        max: MAX_FILES,
+      });
       // With "Output as file" the message goes whole: the chat turns it into a file when it is over the size (page/output-file.js).
       const messages = budget.asFile && budget.asFile() ? [message] : partMessages(message, budget.limit(), MAX_RESULT_PARTS);
       if (messages.length > 1) parts.hold(messages);

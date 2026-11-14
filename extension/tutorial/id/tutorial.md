@@ -88,6 +88,8 @@ Delay per command: jeda setelah setiap command yang jalan, sebelum command berik
 
 Command format: cara AI menulis command. Ini template tersendiri, dan start message, reminder, serta contoh command yang gagal mengulang isi template yang sama. Dua bentuk sudah siap dipakai: bentuk JSON (yang selalu dibaca extension) dan command block (blok berisi baris `key: value`, di mana isi file ditulis apa adanya tanpa escaping). Extension membaca keduanya, apa pun yang diajarkan ke AI.
 
+Kata-kata dari pesan yang dibaca AI sekarang milikmu untuk ditulis sendiri: start message, reminder, jawaban command yang berhasil, laporan command yang gagal, pengingat di chat panjang, dan pesan yang membawa file yang kamu lampirkan. Tiap template punya tombol tepat di bawahnya yang menuliskan contoh ke text box, jadi kamu bisa lihat dulu apa yang akan dibaca AI sebelum menyimpan. Pesan disusun dari teksmu dan beberapa placeholder; panelnya menuliskan placeholder mana yang boleh dipakai tiap template, dan bagian yang nilainya kosong tidak ikut tampil di pesan.
+
 Output as file jika aktif maka ketika prompt yang dihasilkan mcp melebihi Message size akan dikirim sebagai file attach .txt. (provider yang bisa menerima file diantaranya ada Deepseek, ChatGPT - terlalu cepat terkena limit upload file, Claude, Meta AI, z.ai, Kimi, dan Grok)
 
 Only for this site jika aktif settingan akan disimpan untuk situs provider, jika tidak aktif maka akan menyimpan untuk semua situs.

@@ -48,7 +48,7 @@ extension/
     domain/
       parser/                markers · json-scan · tool-call (every command of a reply) · salvage · detect
       prompt/                templates (the wording the user may rewrite) · system-prompt · feedback · reminder · resend
-                             budget (size of one message) · file-tags (@path)
+                             attached-files (the message that carries the files the user tagged) · budget (size of one message) · file-tags (@path)
       tools/                 catalogue · command-line (the command as it is typed) · command-message · result-marker
                              result-summary · result-feedback · job-key · names · isolation · confirmation · virtual-commands
       agent/                 turn-policy · reply-classifier · session-start

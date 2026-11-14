@@ -27,6 +27,7 @@ const TEMPLATE_NOTES = {
   result: ["A command that worked", "What the AI reads when a command ran fine: the command as it would be typed, and what it returned."],
   error: ["A command that failed", "What the AI reads when a command did not work: the command, what went wrong, and the call as it should be written."],
   resend: ["Reminder in a long chat", "The instructions again, sent to the AI in a long conversation when it starts to forget how we work. It rides along under a result."],
+  files: ["The files you tagged", "What the AI reads when you attach files to your message: your own words, the files themselves, and what did not fit."],
   format: ["Command format", "How the AI writes a command: the shape it is taught, which the start message, the reminder and the example of a command that failed all repeat. Empty means the JSON shape. The extension reads both shapes whatever you write here."],
 };
 
@@ -86,7 +87,7 @@ export function openPreferences({ document, values, defaults, save, actions = {}
   };
   const templateSection =
     `<div class="zs-pref"><div style="font-weight:600">The wording of the messages the AI reads</div>` +
-    `<div class="zs-mcp-pop-note">These are the messages the extension sends to the AI: the start of a session, the reminder, and what a command returns. Write them as you would say it in a chat. Each change is saved as it is made.</div></div>` +
+    `<div class="zs-mcp-pop-note">These are the messages the extension sends to the AI: the start of a session, the reminder, what a command returns, and the files you attach. Write them as you would say it in a chat. Each change is saved as it is made.</div></div>` +
     TEMPLATE_NAMES.map(templateField).join("") +
     (actions.onFillStartMessage
       ? `<div class="zs-pref"><button id="zs-pref-start-fill" type="button" class="zs-mcp-pop-btn zs-mcp-pop-btn-block">Fill the text box with the real start message</button>` +
