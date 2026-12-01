@@ -49,6 +49,9 @@ jobs:
         with:
           node-version: 22
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          # The audit builds its requirements in a temp folder, so no file in the repo could ever invalidate a cache.
+          enable-cache: false
       # The same script you run before pushing: npm audit, pip-audit, bandit and a secret scan.
       - run: ./scripts/audit.sh
 
