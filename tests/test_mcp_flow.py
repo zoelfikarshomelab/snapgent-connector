@@ -195,3 +195,17 @@ class WindowsShellTests(FlowCase):
             with self.assertRaisesRegex(ValueError, "metacharacters"):
                 commands.shell_wrap(["npm", "run", evil], windows=True)
             commands.shell_wrap(["npm", "run", evil], windows=False)  # POSIX passes arguments without a shell
+
+    def test_a_real_program_runs_directly_so_a_script_may_hold_quotes_and_pipes(self):
+        script = 'Get-Date | ForEach-Object { "now: $_" }; Write-Output "a;b"'
+        command = ["powershell", "-NoProfile", "-Command", script]
+        found = {"powershell": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.EXE", "npm": r"C:\nodejs\npm.cmd"}
+        which = found.get
+        self.assertEqual(commands.shell_wrap(command, windows=True, which=which), command)
+        # A .cmd shim still goes through cmd.exe, and still refuses an argument that would inject a second command.
+        self.assertEqual(commands.shell_wrap(["npm", "run", "test"], windows=True, which=which), ["cmd.exe", "/c", "npm", "run", "test"])
+        with self.assertRaisesRegex(ValueError, "metacharacters"):
+            commands.shell_wrap(["npm", "run", "test & calc"], windows=True, which=which)
+        # Not found on PATH (a cmd built-in such as `dir`): the cmd.exe path and its check stay.
+        with self.assertRaisesRegex(ValueError, "metacharacters"):
+            commands.shell_wrap(["dir", "a|b"], windows=True, which=which)

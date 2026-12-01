@@ -43,12 +43,17 @@ def python_interpreter(frozen: bool = getattr(sys, "frozen", False)) -> str:
     return found
 
 
-def shell_wrap(command: List[str], windows: Optional[bool] = None) -> List[str]:
+def shell_wrap(command: List[str], windows: Optional[bool] = None, which=shutil.which) -> List[str]:
     """On Windows, npm/pnpm/... are .cmd shims that need cmd.exe, which would run `& other-command`
-    smuggled into any argument; refuse such arguments instead of trusting the quoting."""
+    smuggled into any argument; refuse such arguments instead of trusting the quoting.
+    A real program (powershell.exe, git.exe) needs no cmd.exe: it runs directly, so its arguments (quotes, pipes in a
+    script) are not cmd.exe's business. Anything not found on PATH keeps the cmd.exe path (it may be a cmd built-in)."""
     if windows is None:
         windows = os.name == "nt"
     if not windows:
+        return command
+    resolved = which(command[0]) if command else None
+    if resolved and str(resolved).lower().endswith((".exe", ".com")):
         return command
     unsafe = unsafe_for_cmd(command)
     if unsafe:
