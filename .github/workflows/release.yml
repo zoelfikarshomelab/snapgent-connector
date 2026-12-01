@@ -52,7 +52,7 @@ jobs:
           echo "snapshot_tag=v$name-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           echo "Will promote snapshot v$name-${GITHUB_SHA::7} to $GITHUB_REF_NAME if it exists."
 
-    verify-snapshot:
+  verify-snapshot:
     name: Snapshot exists for this commit
     needs: [check-version]
     runs-on: ubuntu-latest
