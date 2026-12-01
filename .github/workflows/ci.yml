@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
           # The audit builds its requirements in a temp folder, so no file in the repo could ever invalidate a cache.
           enable-cache: false
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # uv fetches the interpreter itself, so any version runs on any distribution (setup-python has no builds for the newest Ubuntu).
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - name: Configure git identity for the tests that make commits
         run: |
           git config --global user.name "CI"
@@ -163,7 +163,7 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - run: uv venv --python 3.12 "$RUNNER_TEMP/venv" && uv pip install --python "$RUNNER_TEMP/venv/bin/python" pyinstaller websockets
       - run: $RUNNER_TEMP/venv/bin/pyinstaller --noconfirm snapgent.spec
       - name: It answers as the Snapgent MCP server
