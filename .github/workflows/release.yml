@@ -52,23 +52,21 @@ jobs:
           echo "snapshot_tag=v$name-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           echo "Will promote snapshot v$name-${GITHUB_SHA::7} to $GITHUB_REF_NAME if it exists."
 
-  verify-snapshot:
+    verify-snapshot:
     name: Snapshot exists for this commit
     needs: [check-version]
     runs-on: ubuntu-latest
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           snapshot="${{ needs.check-version.outputs.snapshot_tag }}"
           if ! gh release view "$snapshot" --json tagName --jq '.tagName'; then
             echo "No snapshot release $snapshot for this commit. Run Actions -> Snapshot -> Run workflow on branch main first, then tag." >&2
             exit 1
           fi
-          echo "Found snapshot $snapshot - will promote its exact files." 
-
-
-
+          echo "Found snapshot $snapshot - will promote its exact files."
 
   publish:
     needs: [check-version, verify-snapshot]
