@@ -244,3 +244,42 @@ describe("ToolRunner — the terminal panel follows the job", () => {
     assert.deepEqual(calls[1], ["finish", { key: "k1", status: "stopped" }]);
   });
 });
+
+describe("ToolRunner — commands switched off for the AI", () => {
+  function setupDisabled(disabled) {
+    const timers = fakeTimers();
+    const bridge = fakeBridge({ tools: [tool("tree"), tool("find_files"), tool("run_command")] });
+    const sess = fakeSession();
+    const catalogue = new ToolCatalogue({ bridge, session: sess, now: timers.now, disabled: () => disabled });
+    const runner = new ToolRunner({ bridge, catalogue, session: sess, visibility: fakeVisibility(), sink: fakeSink(), timers, templates });
+    return { runner, bridge };
+  }
+
+  test("the model is told the command is switched off, and the bridge is not reached", async () => {
+    const { runner, bridge } = setupDisabled(["find_files"]);
+    const answer = await runner.run({ tool: "find_files", arguments: { path: "." } });
+    assert.equal(answer.isError, true);
+    assert.match(answer.text, /switched off by the user/);
+    assert.equal(bridge.calls.length, 0);
+  });
+
+  test("the extension's own call (allowDisabled) still runs it", async () => {
+    const { runner, bridge } = setupDisabled(["find_files"]);
+    const answer = await runner.run({ tool: "find_files", arguments: { path: "." } }, { allowDisabled: true });
+    assert.equal(answer.isError, false);
+    assert.equal(bridge.calls.length, 1);
+  });
+
+  test("other commands are not affected", async () => {
+    const { runner, bridge } = setupDisabled(["find_files"]);
+    await runner.run({ tool: "tree", arguments: {} });
+    assert.equal(bridge.calls.length, 1);
+  });
+
+  test("list_commands does not show a switched-off command", async () => {
+    const { runner } = setupDisabled(["find_files"]);
+    const answer = await runner.run({ tool: "list_commands" });
+    assert.match(answer.body, /^snapgent commands \(2\):/);
+    assert.doesNotMatch(answer.body, /find_files/);
+  });
+});

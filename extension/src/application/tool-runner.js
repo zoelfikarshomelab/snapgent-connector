@@ -63,12 +63,13 @@ export class ToolRunner {
 
   /**
    * @param {{ tool: string, arguments?: object }} call
-   * @param {{ budgetChars?: number, jobKey?: string }} [options]  the most output the model may be sent for this call;
+   * @param {{ budgetChars?: number, jobKey?: string, allowDisabled?: boolean }} [options]  `allowDisabled` runs a command the user switched off for the AI (the extension's own calls, the terminal);
+   *   the most output the model may be sent for this call;
    *   the name the VS Code server knows the call by (the same call again is answered, not run twice; Stop cancels it)
    * @returns {Promise<{ text: string, body: string, isError: boolean, images?: object[], event?: string }>}
    *   `text` is what the model reads, `body` is the raw output (what the terminal panel and the extension itself read).
    */
-  async run(call, { budgetChars, jobKey } = {}) {
+  async run(call, { budgetChars, jobKey, allowDisabled = false } = {}) {
     const name = call.tool;
     const args = call.arguments || {};
     if (!name) return this._answer(call, { body: FEEDBACK.parseError("malformed"), isError: true });
@@ -90,6 +91,8 @@ export class ToolRunner {
     const workspaceTarget = target === DEFAULT_SERVER_ID || this._catalogue.active().some((tool) => ["tree", "list_dir", "list_commands"].includes(bareToolName(tool.name)));
     if (workspaceTarget && !this._catalogue.names().size) return this._answer(call, { body: FEEDBACK.workspaceClosed(this._workspaceRoot()), isError: true });
     if (!this._catalogue.knows(name)) return this._answer(call, { body: FEEDBACK.unknownTool(name, [...this._catalogue.names()]), isError: true });
+    // The user switched this command off for the AI. The extension's own calls (the Files window, the folder probe) and the terminal go through.
+    if (!allowDisabled && !this._catalogue.offers(name)) return this._answer(call, { body: `the command ${bareToolName(name)} is switched off by the user. Do NOT use it; reach the same goal with another command (for example run_command).`, isError: true });
 
     return this._execute(call, name, withBudget(this._catalogue.all, name, withExcluded(name, withoutReserved(args), this._excludedFolders), budgetChars), target, jobKey);
   }
@@ -117,7 +120,7 @@ export class ToolRunner {
       target,
       asked: typeof args.server === "string" ? args.server.trim() : "",
       enabled: this._session.isEnabled(target),
-      tools: this._catalogue.all,
+      tools: this._catalogue.advertised(),
     });
   }
 

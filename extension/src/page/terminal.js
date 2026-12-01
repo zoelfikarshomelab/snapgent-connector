@@ -56,6 +56,8 @@ export function createTerminal({ document, diag, onChange = () => {}, copy = (te
   let runner = null;
   let toolList = () => [];
   let callFormat = null;
+  let readDisabled = () => [];
+  let saveDisabled = () => {};
 
   function running() {
     return [...tabs.values()].filter((tab) => tab.status === "running");
@@ -136,6 +138,9 @@ export function createTerminal({ document, diag, onChange = () => {}, copy = (te
   function setRunner(run) { runner = run; }
   /** `list` gives the commands the selected server offers right now. */
   function setTools(list) { toolList = list; }
+
+  /** The commands switched off for the AI: how to read the list, and how to save a new one (the Examples popup flips them). */
+  function setDisabled(get, save) { readDisabled = get; saveDisabled = save; }
   /** `get` gives the user's call-format template: the shape the AI writes its commands in. */
   function setCallFormat(get) {
     callFormat = get;
@@ -154,7 +159,7 @@ export function createTerminal({ document, diag, onChange = () => {}, copy = (te
 
   function showExamples() {
     const shape = format();
-    openCommandExamples({ document, examples: toolList().map((tool) => exampleCall(tool, shape)), copy, onUse: (text) => panel.setInput(text) });
+    openCommandExamples({ document, examples: toolList().map((tool) => exampleCall(tool, shape)), copy, onUse: (text) => panel.setInput(text), disabled: readDisabled(), onDisabledChange: (list) => saveDisabled(list) });
   }
 
   function stop(key) {
@@ -215,5 +220,5 @@ export function createTerminal({ document, diag, onChange = () => {}, copy = (te
     draw();
   }
 
-  return { toggle, begin, ingest, finish, setCancel, setRunner, setTools, setCallFormat, stop, runningCount, start };
+  return { toggle, begin, ingest, finish, setCancel, setRunner, setTools, setDisabled, setCallFormat, stop, runningCount, start };
 }

@@ -182,7 +182,9 @@ class McpServer:
 
 
 def main() -> None:
-    for stream in (sys.stdout, sys.stderr):
+    # stdin too: on Windows it defaults to the local code page, which turns the bridge's UTF-8 bytes into mojibake
+    # ("→" becomes "â†’") before any tool, write_file included, sees the text.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except AttributeError:

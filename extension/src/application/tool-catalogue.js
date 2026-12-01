@@ -5,6 +5,7 @@
 
 import { bareToolName, isKnownName } from "../domain/tools/names.js";
 import { serverOf } from "../domain/tools/virtual-commands.js";
+import { isDisabled, withoutDisabled } from "../domain/tools/disabled.js";
 
 const DEFAULT_TTL_MS = 30000;
 
@@ -12,14 +13,16 @@ export class ToolCatalogue {
   /**
    * @param {{ bridge: import("./ports.js").BridgePort,
    *           session: Pick<import("./ports.js").SessionPort, "target"|"isEnabled">,
-   *           now?: () => number, ttlMs?: number, diag?: (event: string, data?: object) => void }} deps
+   *           now?: () => number, ttlMs?: number, diag?: (event: string, data?: object) => void,
+   *           disabled?: () => string[] }} deps  `disabled` lists the commands the user switched off for the AI
    */
-  constructor({ bridge, session, now = Date.now, ttlMs = DEFAULT_TTL_MS, diag = () => {} }) {
+  constructor({ bridge, session, now = Date.now, ttlMs = DEFAULT_TTL_MS, diag = () => {}, disabled = () => [] }) {
     this._bridge = bridge;
     this._session = session;
     this._now = now;
     this._ttlMs = ttlMs;
     this._diag = diag;
+    this._disabled = disabled;
     this._tools = [];
     this._fetchedAt = 0;
   }
@@ -35,6 +38,15 @@ export class ToolCatalogue {
     if (!this._session.isEnabled(target)) return [];
     return this._tools.filter((tool) => serverOf(tool) === target);
   }
+
+  /** Tools the AI may use: the active ones without those the user switched off. The extension's own calls use active(). */
+  offered() { return withoutDisabled(this.active(), this._disabled()); }
+
+  /** Every advertised tool without the switched-off ones (what list_commands shows). */
+  advertised() { return withoutDisabled(this._tools, this._disabled()); }
+
+  /** False when the user switched this command off for the AI. */
+  offers(name) { return !isDisabled(name, this._disabled()); }
 
   names() { return new Set(this.active().map((tool) => tool.name)); }
 

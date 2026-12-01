@@ -89,6 +89,44 @@ describe("command examples popup", () => {
   });
 });
 
+describe("command examples popup: switching commands off for the AI", () => {
+  const examples = [
+    { name: "find_files", description: "Find", call: '{"command":"find_files","params":{}}', optional: [] },
+    { name: "tree", description: "Tree", call: '{"command":"tree","params":{}}', optional: [] },
+  ];
+  const open = (disabled = []) => {
+    const w = new JSDOM("<!doctype html><body></body>").window;
+    const saved = [];
+    openCommandExamples({ document: w.document, examples, copy: async () => true, onUse: () => {}, disabled, onDisabledChange: (list) => saved.push(list) });
+    return { doc: w.document, saved, cards: [...w.document.querySelectorAll(".zs-ex")] };
+  };
+
+  test("every card has a toggle: On by default, Off and dimmed for a command in the list", () => {
+    const { cards } = open(["find_files"]);
+    assert.equal(cards[0].querySelector(".zs-ex-toggle").textContent, "Off");
+    assert.equal(cards[0].style.opacity, "0.5");
+    assert.equal(cards[1].querySelector(".zs-ex-toggle").textContent, "On");
+    assert.equal(cards[1].style.opacity, "");
+  });
+
+  test("clicking On switches the command off and saves the new list; clicking again brings it back", () => {
+    const { cards, saved } = open();
+    const toggle = cards[0].querySelector(".zs-ex-toggle");
+    toggle.click();
+    assert.deepEqual(saved[0], ["find_files"]);
+    assert.equal(toggle.textContent, "Off");
+    toggle.click();
+    assert.deepEqual(saved[1], []);
+    assert.equal(toggle.textContent, "On");
+  });
+
+  test("switching one command leaves the others in the list alone", () => {
+    const { cards, saved } = open(["tree"]);
+    cards[0].querySelector(".zs-ex-toggle").click();
+    assert.deepEqual(saved[0], ["tree", "find_files"]);
+  });
+});
+
 describe("the terminal's Examples button", () => {
   test("opens the examples of the active commands, and Use fills the input", () => {
     const { window } = new JSDOM("<!doctype html><body></body>");
@@ -98,6 +136,19 @@ describe("the terminal's Examples button", () => {
     assert.equal(window.document.querySelectorAll(".zs-ex").length, 1);
     window.document.querySelector(".zs-ex-use").click();
     assert.equal(window.document.querySelector(".zs-t-input").value, '{"command":"git_status","params":{}}');
+  });
+
+  test("the toggles read and save the commands switched off for the AI", () => {
+    const { window } = new JSDOM("<!doctype html><body></body>");
+    const t = createTerminal({ document: window.document, diag: () => {} });
+    const saved = [];
+    t.setTools(() => [tool("git_status", {}), tool("tree", {})]);
+    t.setDisabled(() => ["tree"], (list) => saved.push(list));
+    window.document.querySelector(".zs-t-examples").click();
+    const toggles = [...window.document.querySelectorAll(".zs-ex-toggle")];
+    assert.deepEqual(toggles.map((b) => b.textContent), ["On", "Off"]);
+    toggles[0].click();
+    assert.deepEqual(saved, [["tree", "git_status"]]);
   });
 
   test("the examples are written in the shape the AI is taught", () => {

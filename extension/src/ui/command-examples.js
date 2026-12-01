@@ -4,6 +4,7 @@
 
 import { setHtml } from "./html.js";
 import { closeButton, mountPopup } from "./popup.js";
+import { isDisabled } from "../domain/tools/disabled.js";
 
 const make = (doc, tag, className, text) => {
   const node = doc.createElement(tag);
@@ -15,7 +16,7 @@ const make = (doc, tag, className, text) => {
 
 const SMALL = "zs-mcp-pop-btn zs-mcp-pop-btn-small";
 
-function card(doc, example, { copy, use }) {
+function card(doc, example, { copy, use, isOff, flip }) {
   const box = make(doc, "div", "zs-ex");
   const head = make(doc, "div", "zs-ex-head");
   head.appendChild(make(doc, "b", "zs-ex-name", example.name));
@@ -32,16 +33,28 @@ function card(doc, example, { copy, use }) {
     setTimeout(() => { copyButton.textContent = "Copy"; }, 1500);
   });
   useButton.addEventListener("click", () => use(example.call));
-  foot.append(copyButton, useButton);
+  // On/Off decides whether the AI may use this command; the card stays so it can be switched back on.
+  const toggle = make(doc, "button", `${SMALL} zs-ex-toggle`, "");
+  const paint = () => {
+    const off = isOff();
+    toggle.textContent = off ? "Off" : "On";
+    toggle.title = off ? "Switched off for the AI. Click to allow it again" : "Allowed for the AI. Click to switch it off";
+    box.style.opacity = off ? "0.5" : "";
+  };
+  toggle.addEventListener("click", () => { flip(); paint(); });
+  paint();
+  foot.append(toggle, copyButton, useButton);
   box.append(head, make(doc, "pre", "zs-ex-json", example.call), foot);
   return box;
 }
 
 /**
  * @param {{ document: Document, examples: Array<{name: string, description: string, call: string, optional: string[]}>,
- *           copy: (text: string) => Promise<boolean>, onUse: (text: string) => void }} deps
+ *           copy: (text: string) => Promise<boolean>, onUse: (text: string) => void,
+ *           disabled?: string[], onDisabledChange?: (list: string[]) => void }} deps  `disabled` is the commands switched off for the AI
  */
-export function openCommandExamples({ document, examples, copy, onUse }) {
+export function openCommandExamples({ document, examples, copy, onUse, disabled = [], onDisabledChange = () => {} }) {
+  let off = [...disabled];
   const { pop, close } = mountPopup(document);
   setHtml(pop, `<div class="zs-mcp-pop-card zs-pref-card" role="dialog" aria-label="Command examples"><div class="zs-mcp-pop-head"><span>Command examples</span>${closeButton}</div><div class="zs-mcp-pop-body"></div></div>`);
   pop.querySelector(".zs-mcp-pop-close").addEventListener("click", close);
@@ -51,7 +64,13 @@ export function openCommandExamples({ document, examples, copy, onUse }) {
     note("No commands are available yet. Connect the bridge and the MCP server first.");
   } else {
     note("Required parameters are filled with placeholders. Copy a call, or put it in the terminal's input and edit it there.");
-    for (const example of examples) body.appendChild(card(document, example, { copy, use: (text) => { close(); onUse(text); } }));
+    const flipper = (example) => () => {
+      off = isDisabled(example.name, off) ? off.filter((item) => !isDisabled(item, [example.name])) : [...off, example.name];
+      onDisabledChange(off);
+    };
+    for (const example of examples) {
+      body.appendChild(card(document, example, { copy, use: (text) => { close(); onUse(text); }, isOff: () => isDisabled(example.name, off), flip: flipper(example) }));
+    }
   }
   return { close };
 }

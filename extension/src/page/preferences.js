@@ -9,7 +9,7 @@ import { clampContextFiles, DEFAULT_CONTEXT_FILES } from "../domain/prompt/conte
 import { clampTemplates, DEFAULT_TEMPLATES } from "../domain/prompt/templates.js";
 import { clampDelaySeconds, DEFAULT_DELAY_SECONDS } from "../domain/tools/delay.js";
 
-export const KEYS = { chars: "zsMaxPromptChars", calls: "zsMaxBatchCalls", folders: "zsExcludedFolders", contextFiles: "zsContextFiles", asFile: "zsOutputAsFile", startContext: "zsStartContext", startTree: "zsStartTree", templates: "zsTemplates", delay: "zsCommandDelay", randomDelay: "zsRandomDelay" };
+export const KEYS = { chars: "zsMaxPromptChars", calls: "zsMaxBatchCalls", folders: "zsExcludedFolders", contextFiles: "zsContextFiles", asFile: "zsOutputAsFile", startContext: "zsStartContext", startTree: "zsStartTree", templates: "zsTemplates", delay: "zsCommandDelay", randomDelay: "zsRandomDelay", disabledTools: "zsDisabledTools" };
 
 /** @param {{ storage: object, state: object }} deps  `state.filesChangedAt` is bumped when the excluded folders change: the file list is then out of date */
 export function createPreferences({ storage, state, defaults }) {
@@ -42,6 +42,12 @@ export function createPreferences({ storage, state, defaults }) {
   storage.get(KEYS.templates).then((saved) => { templates = clampTemplates(saved); });
   storage.watch(KEYS.templates, (saved) => { templates = clampTemplates(saved); });
 
+  // The commands the user switched off for the AI (bare names): kept the same on every site.
+  const clampDisabled = (value) => (Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()))] : []);
+  let disabledTools = [];
+  storage.get(KEYS.disabledTools).then((saved) => { disabledTools = clampDisabled(saved); });
+  storage.watch(KEYS.disabledTools, (saved) => { disabledTools = clampDisabled(saved); });
+
   // How long the agent waits: after every command, and a random one after the last of them.
   let delay = DEFAULT_DELAY_SECONDS;
   let randomDelay = DEFAULT_DELAY_SECONDS;
@@ -51,6 +57,9 @@ export function createPreferences({ storage, state, defaults }) {
   storage.watch(KEYS.randomDelay, (saved) => { randomDelay = clampDelaySeconds(saved); });
 
   return {
+    /** The commands switched off for the AI (none until the user switches one off in the Examples popup). */
+    disabledTools: () => disabledTools,
+    setDisabledTools(list) { disabledTools = clampDisabled(list); storage.set(KEYS.disabledTools, disabledTools); },
     /** Whether a message over the size goes to the chat as a file (the general value; an AI's calibration may set its own). */
     asFile: () => asFile,
     setAsFile(value) { asFile = value === true; storage.set(KEYS.asFile, asFile); },

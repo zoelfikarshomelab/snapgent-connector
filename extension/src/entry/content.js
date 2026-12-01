@@ -75,10 +75,11 @@ const preferences = createPreferences({ storage, state, defaults: defaultPrefere
 const budget = createMessageBudget({ storage, hostname: location.hostname, provider, diag });
 // The SSH connect dialog and folder browser, made below with the bar's toast: the tools reach it only when a chat starts on a server.
 let ssh;
-const tools = createTools({ send, provider, state, settings, serverDirectory, visibility, storage, diag, banner: notify, terminal, accountKey: accounts.id, calls: budget.calls, excludedFolders: preferences.excludedFolders, browseRemote: (server) => ssh.browse(server), templates: () => preferences.templates() });
+const tools = createTools({ send, provider, state, settings, serverDirectory, visibility, storage, diag, banner: notify, terminal, accountKey: accounts.id, calls: budget.calls, excludedFolders: preferences.excludedFolders, disabledTools: preferences.disabledTools, browseRemote: (server) => ssh.browse(server), templates: () => preferences.templates() });
 terminal.setCancel((jobKey, name) => tools.runner.cancelJob(jobKey, name));
-terminal.setRunner((call, options) => tools.manual.run(call, options));
+terminal.setRunner((call, options) => tools.manual.run(call, { ...options, allowDisabled: true }));
 terminal.setTools(() => tools.catalogue.active());
+terminal.setDisabled(preferences.disabledTools, preferences.setDisabledTools);
 // The terminal takes the shape the AI writes its commands in, so a command copied from the chat runs as it is.
 terminal.setCallFormat(() => preferences.templates().format);
 const bridgeStatus = createBridgeStatus({ state, settings, tools, send, bar: () => bar, diag });

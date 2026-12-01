@@ -20,7 +20,7 @@ import { createWorkspaceBinding } from "./workspace-binding.js";
  *   shows the user a notice; `terminal` receives the live output of commands (see page/terminal.js); `calls` reads the effective Commands per reply (general preference, or this site's own);
  *   `templates` reads the wording the user gave the messages the AI reads
  */
-export function createTools({ send, provider, state, settings, serverDirectory, visibility, storage, diag, banner, terminal = null, accountKey = () => "", calls = null, excludedFolders = () => [], browseRemote = async () => null, templates = () => ({}) }) {
+export function createTools({ send, provider, state, settings, serverDirectory, visibility, storage, diag, banner, terminal = null, accountKey = () => "", calls = null, excludedFolders = () => [], browseRemote = async () => null, templates = () => ({}), disabledTools = () => [] }) {
   const bridge = {
     listTools: () => send({ type: "list_tools" }),
     callTool: (request) => send({ type: "call_tool", ...request }),
@@ -41,7 +41,7 @@ export function createTools({ send, provider, state, settings, serverDirectory, 
     diag,
     terminal: terminal ? { begin: terminal.begin, finish: terminal.finish } : null,
   };
-  const catalogue = new ToolCatalogue({ bridge, session, diag });
+  const catalogue = new ToolCatalogue({ bridge, session, diag, disabled: disabledTools });
   // Risky actions need the user's approval: a top-layer dialog in a closed shadow root that ignores synthetic clicks.
   const confirm = createConfirmDialog();
   // A chat's folder is a path on one machine: the folder of this computer is never sent to an SSH server (and the other way round).
@@ -106,7 +106,7 @@ export function createTools({ send, provider, state, settings, serverDirectory, 
     },
     async refresh() {
       state.filesChangedAt = Date.now(); // another folder: the files listed before are not its files
-      const answer = await runner.run({ tool: "get_workspace_info" });
+      const answer = await runner.run({ tool: "get_workspace_info" }, { allowDisabled: true });
       try {
         const info = JSON.parse(answer.body);
         workspaceInfo = { name: info.name, path: info.path, git: !!info.is_git_repository };
@@ -128,7 +128,7 @@ export function createTools({ send, provider, state, settings, serverDirectory, 
   const brief = () => buildBrief({ template: templates().start, values: promptValues() });
 
   /** The command list the model is reminded of every so often, scoped to the selected target, with the Commands per reply it may carry. */
-  const reminderText = () => toolsReminder(templates().reminder, catalogue.active(), serverDirectory.name(settings.target()), settings.target(), calls ? calls() : undefined, templates().format);
+  const reminderText = () => toolsReminder(templates().reminder, catalogue.offered(), serverDirectory.name(settings.target()), settings.target(), calls ? calls() : undefined, templates().format);
 
   return { bridge, session, catalogue, confirm, runner, manual, skills, workspace, promptValues, brief, reminderText, templates };
 }

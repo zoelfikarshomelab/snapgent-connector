@@ -62,4 +62,37 @@ describe("ToolCatalogue", () => {
     assert.equal(catalogue.knows("snapgent/read_file"), true);
     assert.equal(catalogue.knows("write_file"), false);
   });
+
+  describe("commands switched off for the AI", () => {
+    async function withDisabled(list) {
+      const bridge = fakeBridge({ tools: [tool("tree"), tool("find_files"), tool("search_files")] });
+      const catalogue = new ToolCatalogue({ bridge, session: fakeSession(), disabled: () => list });
+      await catalogue.ensure();
+      return catalogue;
+    }
+
+    test("offered() and advertised() leave them out, while active() and names() still have them", async () => {
+      const catalogue = await withDisabled(["find_files", "search_files"]);
+      assert.deepEqual(catalogue.offered().map((t) => t.name), ["tree"]);
+      assert.deepEqual(catalogue.advertised().map((t) => t.name), ["tree"]);
+      assert.equal(catalogue.active().length, 3);
+      assert.equal(catalogue.names().has("find_files"), true);
+    });
+
+    test("offers() says no for a switched-off command and yes for the rest", async () => {
+      const catalogue = await withDisabled(["find_files"]);
+      assert.equal(catalogue.offers("find_files"), false);
+      assert.equal(catalogue.offers("tree"), true);
+    });
+
+    test("the list is read on every use, so a change applies without a reload", async () => {
+      let list = [];
+      const bridge = fakeBridge({ tools: [tool("tree"), tool("find_files")] });
+      const catalogue = new ToolCatalogue({ bridge, session: fakeSession(), disabled: () => list });
+      await catalogue.ensure();
+      assert.equal(catalogue.offered().length, 2);
+      list = ["tree"];
+      assert.deepEqual(catalogue.offered().map((t) => t.name), ["find_files"]);
+    });
+  });
 });
